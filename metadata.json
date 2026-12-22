@@ -1,0 +1,6 @@
+{
+  "name": "PhaseLab",
+  "description": "Interactive physics phase-space geometry lab covering linearization, separatrices, adiabatic invariants, rolling-with-slip friction, and Poincare maps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
