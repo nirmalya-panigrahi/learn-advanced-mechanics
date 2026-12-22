@@ -5,9 +5,8 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-  const repoBase = process.env.VITE_BASE_PATH || (process.env.GITHUB_ACTIONS ? '/phase-space-lab/' : '/');
   return {
-    base: repoBase,
+    base: '/learn-advanced-mechanics',
     plugins: [
       react(),
       tailwindcss(),
