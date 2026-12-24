@@ -3,7 +3,9 @@ import { computeActionIntegral, simulateAdiabaticCapture } from '../../physics/i
 import { evalHamiltonian } from '../../physics/potentials';
 import { useCanvasSize } from '../../hooks/useCanvasSize';
 import { OverlayState, PhaseSpaceState, PotentialPreset } from '../../types/phaseSpace';
+import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
 import { MathText } from '../MathText';
+import { OlympiadSection } from '../OlympiadSection';
 import { PhaseCanvas } from '../PhaseCanvas';
 import { SharedToolbar } from '../SharedToolbar';
 import { SliderField } from '../SliderField';
@@ -146,7 +148,7 @@ export function AdiabaticPage({
   return (
     <div className="space-y-8 pb-16">
       <section className="space-y-2 pt-4">
-        <p className="text-xs font-medium text-[#52605C]">03 · Adiabatic Invariants & Crossing</p>
+        <p className="text-xs font-medium text-[#52605C]">05 · Adiabatic Invariants & Crossing</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#141918] sm:text-4xl">
           Action area conservation and separatrix capture
         </h1>
@@ -303,6 +305,8 @@ export function AdiabaticPage({
           </div>
         </div>
       </section>
+
+      <OlympiadSection problems={OLYMPIAD_PROBLEMS.adiabatic} />
     </div>
   );
 }

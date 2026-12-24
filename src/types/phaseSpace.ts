@@ -1,7 +1,9 @@
 export type PageId =
   | 'hero'
+  | 'foundations'
   | 'fixed-points'
   | 'separatrices'
+  | 'liouville'
   | 'adiabatic'
   | 'friction'
   | 'poincare'

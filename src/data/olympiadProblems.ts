@@ -1,0 +1,656 @@
+import { OlympiadProblem } from '../components/OlympiadSection';
+import { PageId } from '../types/phaseSpace';
+
+export const OLYMPIAD_PROBLEMS: Record<Exclude<PageId, 'hero'>, OlympiadProblem[]> = {
+  foundations: [
+    {
+      id: 'found-1',
+      title: 'Bead on a Rotating Hoop: Conjugate Momentum & Effective Potential',
+      level: 'Intermediate · Analytical',
+      statementParts: [
+        { text: 'A bead of mass ' },
+        { tex: 'm' },
+        { text: ' slides without friction on a vertical circular hoop of radius ' },
+        { tex: 'R' },
+        { text: ' rotating at constant angular speed ' },
+        { tex: '\\omega' },
+        { text: ' about a vertical diameter. Using the polar angle ' },
+        { tex: '\\theta' },
+        { text: ' from the bottom, construct ' },
+        { tex: 'p_\\theta' },
+        { text: ' and the conserved Hamiltonian ' },
+        { tex: 'H(\\theta, p_\\theta)' },
+        { text: '. Why is ' },
+        { tex: 'H' },
+        { text: ' not equal to the total mechanical energy ' },
+        { tex: 'E' },
+        { text: '?' },
+      ],
+      hintParts: [
+        { text: 'Write ' },
+        { tex: 'L = \\tfrac{1}{2}mR^2(\\dot{\\theta}^2 + \\omega^2\\sin^2\\theta) + mgR\\cos\\theta' },
+        { text: ' and apply the Legendre transform ' },
+        { tex: 'H = p_\\theta\\dot{\\theta} - L' },
+        { text: '. Notice the sign flip on the centrifugal term.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Compute conjugate momentum',
+          tex: 'p_\\theta = \\frac{\\partial L}{\\partial \\dot{\\theta}} = mR^2\\dot{\\theta}',
+        },
+        {
+          heading: 'Apply the Legendre transform',
+          tex: 'H(\\theta, p_\\theta) = \\frac{p_\\theta^2}{2mR^2} - \\frac{1}{2}mR^2\\omega^2\\sin^2\\theta - mgR\\cos\\theta',
+        },
+        {
+          heading: 'Compare with mechanical energy',
+          text: 'The motor sustaining constant ω performs work on the bead, so E = T + V is not conserved. Because L has no explicit time dependence, H (the Jacobi integral) is strictly conserved and defines valid phase contours.',
+        },
+      ],
+      takeaway: 'When a constraint moves steadily in time, kinetic energy contains a q-dependent term that enters V_eff with a minus sign inside H.',
+    },
+    {
+      id: 'found-2',
+      title: 'Why Two Autonomous Trajectories Can Never Cross',
+      level: 'Foundational · Geometry',
+      statementParts: [
+        { text: 'A particle moves in a 1D smooth potential ' },
+        { tex: 'V(q)' },
+        { text: '. Prove that its phase-space trajectory in ' },
+        { tex: '(q, p)' },
+        { text: ' crosses the ' },
+        { tex: 'q' },
+        { text: '-axis perpendicularly wherever ' },
+        { tex: 'V\'(q) \\neq 0' },
+        { text: ', and explain why two distinct trajectories can never intersect at a regular point.' },
+      ],
+      hintParts: [
+        { text: 'Compute the slope ' },
+        { tex: 'dp/dq = \\dot{p}/\\dot{q}' },
+        { text: ' at ' },
+        { tex: 'p = 0' },
+        { text: ', and invoke Picard–Lindelöf uniqueness for first-order ODEs.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Evaluate the tangent slope at a turning point',
+          tex: '\\frac{dp}{dq} = \\frac{-V\'(q)}{p/m} \\;\\xrightarrow{\;p \\to 0\;}\\; \\pm\\infty \\quad (V\'(q) \\neq 0)',
+          text: 'A vertical tangent means the curve crosses the horizontal p = 0 axis at a right angle.',
+        },
+        {
+          heading: 'Check uniqueness at regular points',
+          text: 'The vector field F(q, p) = (p/m, −V′(q)) assigns a unique tangent vector to every point. If two distinct curves crossed where F ≠ 0, the initial value problem would admit two distinct solutions through the same state, contradicting uniqueness.',
+        },
+      ],
+      takeaway: 'Only fixed points (where F = 0) allow multiple branches to meet—and even then, trajectories reach them only as t → ±∞.',
+    },
+  ],
+
+  'fixed-points': [
+    {
+      id: 'fp-1',
+      title: 'Pitchfork Bifurcation of the Rotating Hoop',
+      level: 'Olympiad · Bifurcation',
+      statementParts: [
+        { text: 'For the rotating hoop with ' },
+        { tex: 'V_{\\mathrm{eff}}(\\theta) = -mgR\\cos\\theta - \\tfrac{1}{2}mR^2\\omega^2\\sin^2\\theta' },
+        { text: ', find the critical angular speed ' },
+        { tex: '\\omega_c' },
+        { text: ' where ' },
+        { tex: '\\theta = 0' },
+        { text: ' switches stability, classify all equilibria for ' },
+        { tex: '\\omega > \\omega_c' },
+        { text: ', and compute the small-oscillation frequency about the new equilibria.' },
+      ],
+      hintParts: [
+        { text: 'Solve ' },
+        { tex: 'V_{\\mathrm{eff}}\'(\\theta) = 0' },
+        { text: ' and evaluate the sign of ' },
+        { tex: 'V_{\\mathrm{eff}}\'\'(\\theta^*)' },
+        { text: ' for each branch.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Locate equilibria',
+          tex: 'V_{\\mathrm{eff}}\'(\\theta) = mR\\sin\\theta\\,(g - R\\omega^2\\cos\\theta) = 0 \\implies \\theta^* = 0, \\pi, \\;\\text{or}\\; \\cos\\theta^* = \\frac{g}{R\\omega^2}',
+        },
+        {
+          heading: 'Evaluate Jacobian determinant at θ = 0',
+          tex: 'V_{\\mathrm{eff}}\'\'(0) = mR(g - R\\omega^2) \\implies \\omega_c = \\sqrt{\\frac{g}{R}}',
+          text: 'Below ω_c, θ = 0 is a center. Above ω_c, V_eff″(0) < 0 so θ = 0 becomes a saddle and two symmetric centers emerge at ±arccos(g/(Rω²)).',
+        },
+        {
+          heading: 'Frequency about the off-axis centers',
+          tex: '\\Omega_{\\mathrm{small}} = \\sqrt{\\frac{V_{\\mathrm{eff}}\'\'(\\theta^*)}{mR^2}} = \\omega\\sin\\theta^* = \\sqrt{\\omega^2 - \\frac{g^2}{R^2\\omega^2}}',
+        },
+      ],
+      takeaway: 'Supercritical pitchfork bifurcations preserve the Poincaré index: one center (+1) splits into one saddle (−1) plus two centers (+1 + +1).',
+    },
+    {
+      id: 'fp-2',
+      title: 'Damped Pendulum: Critical Damping Threshold',
+      level: 'Intermediate · Eigenvalues',
+      statementParts: [
+        { text: 'A pendulum satisfies ' },
+        { tex: 'ml^2\\ddot{\\theta} + b\\dot{\\theta} + mgl\\sin\\theta = 0' },
+        { text: '. Find the threshold ' },
+        { tex: 'b_c' },
+        { text: ' separating a stable focus (underdamped spiral) from a stable node at the origin. Does damping change the saddle eigenvalues symmetrically?' },
+      ],
+      hintParts: [
+        { text: 'Compute the discriminant ' },
+        { tex: '\\Delta = \\mathrm{tr}(\\mathbf{J})^2 - 4\\det(\\mathbf{J})' },
+        { text: ' at both ' },
+        { tex: '\\theta = 0' },
+        { text: ' and ' },
+        { tex: '\\theta = \\pi' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Set up the Jacobian',
+          tex: '\\mathbf{J}(\\theta^*) = \\begin{pmatrix} 0 & 1 \\\\ -\\frac{g}{l}\\cos\\theta^* & -\\frac{b}{ml^2} \\end{pmatrix}',
+        },
+        {
+          heading: 'Discriminant at bottom equilibrium θ = 0',
+          tex: '\\Delta = \\left(\\frac{b}{ml^2}\\right)^2 - \\frac{4g}{l} = 0 \\implies b_c = 2m\\sqrt{gl^3}',
+        },
+        {
+          heading: 'Saddle behavior at θ = π',
+          tex: '\\lambda_{\\pm} = -\\frac{b}{2ml^2} \\pm \\sqrt{\\left(\\frac{b}{2ml^2}\\right)^2 + \\frac{g}{l}}',
+          text: 'Damping shifts both eigenvalues downward equally: the unstable eigenvalue shrinks while the stable eigenvalue grows more negative, tilting the saddle cross asymmetric.',
+        },
+      ],
+      takeaway: 'Any non-zero damping breaks time-reversal symmetry in (q, p), turning neutral centers into asymptotic attractors.',
+    },
+  ],
+
+  separatrices: [
+    {
+      id: 'sep-1',
+      title: 'Logarithmic Period Divergence of a Simple Pendulum',
+      level: 'IPhO Classic · Asymptotics',
+      statementParts: [
+        { text: 'A simple pendulum of length ' },
+        { tex: 'l' },
+        { text: ' is released from rest at angle ' },
+        { tex: '\\theta_0 = \\pi - \\delta' },
+        { text: ' with ' },
+        { tex: '0 < \\delta \\ll 1' },
+        { text: '. Show that its full period diverges logarithmically as ' },
+        { tex: 'T(\\delta) \\approx 4\\sqrt{\\frac{l}{g}}\\ln\\!\\left(\\frac{8}{\\delta}\\right)' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Substitute ' },
+        { tex: 'u = \\pi - \\theta' },
+        { text: ' so ' },
+        { tex: '\\cos\\theta - \\cos\\theta_0 = 2\\sin^2(\\theta_0/2) - 2\\sin^2(\\theta/2)' },
+        { text: ', or split the exact elliptic integral near the saddle.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Exact energy integral',
+          tex: 'T = 4\\sqrt{\\frac{l}{g}}\\int_0^{\\pi-\\delta} \\frac{d\\theta}{\\sqrt{2(\\cos\\theta - \\cos(\\pi-\\delta))}} = 4\\sqrt{\\frac{l}{g}}\\,K(k)',
+          text: 'with elliptic modulus k = sin((π − δ)/2) = cos(δ/2).',
+        },
+        {
+          heading: 'Complementary modulus limit',
+          tex: 'k\' = \\sqrt{1 - k^2} = \\sin\\!\\left(\\frac{\\delta}{2}\\right) \\approx \\frac{\\delta}{2}',
+        },
+        {
+          heading: 'Use the standard asymptotic K(k) ≈ ln(4/k′)',
+          tex: 'T(\\delta) \\approx 4\\sqrt{\\frac{l}{g}}\\ln\\!\\left(\\frac{4}{\\delta/2}\\right) = 4\\sqrt{\\frac{l}{g}}\\ln\\!\\left(\\frac{8}{\\delta}\\right)',
+        },
+      ],
+      takeaway: 'Every simple saddle produces a T ~ (2/λ) ln(1/δ) divergence; the factor 4 counts four half-passes (departure and approach twice per period).',
+    },
+    {
+      id: 'sep-2',
+      title: 'Relativistic Harmonic Oscillator Phase Contour & Escape',
+      level: 'Olympiad · Relativity',
+      statementParts: [
+        { text: 'A particle of rest mass ' },
+        { tex: 'm' },
+        { text: ' moves in ' },
+        { tex: 'V(q) = -V_0\\operatorname{sech}^2(q/a)' },
+        { text: ' under special relativity. Determine the separatrix momentum curve ' },
+        { tex: 'p_s(q)' },
+        { text: ' for escape to infinity, and compare its peak momentum ' },
+        { tex: 'p_s(0)' },
+        { text: ' with the Newtonian value.' },
+      ],
+      hintParts: [
+        { text: 'At the escape threshold, total energy equals rest energy ' },
+        { tex: 'H = mc^2' },
+        { text: ' since ' },
+        { tex: 'V(\\pm\\infty) = 0' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Set H(q, p) = mc²',
+          tex: '\\sqrt{p_s^2 c^2 + m^2 c^4} = mc^2 + V_0\\operatorname{sech}^2(q/a)',
+        },
+        {
+          heading: 'Solve for separatrix momentum',
+          tex: 'p_s(q) = \\pm\\sqrt{2mV_0\\operatorname{sech}^2(q/a) + \\frac{V_0^2}{c^2}\\operatorname{sech}^4(q/a)}',
+        },
+        {
+          heading: 'Compare peak value at q = 0',
+          text: 'The extra V₀²/c² term strictly increases |p_s(0)| relative to √(2mV₀), explaining why relativistic energy contours stretch vertically in p.',
+        },
+      ],
+      takeaway: 'Relativistic momentum grows without bound as velocity approaches c, shifting separatrix widths upward while leaving turning points unchanged.',
+    },
+  ],
+
+  liouville: [
+    {
+      id: 'lio-1',
+      title: 'Focusing Limit of a Charged Particle Beam (Emittance)',
+      level: 'IPhO Style · Beam Optics',
+      statementParts: [
+        { text: 'A proton beam enters a magnetic focusing channel with radius ' },
+        { tex: 'r_0 = 2.0\\text{ mm}' },
+        { text: ' and angular spread ' },
+        { tex: '\\theta_0 = 1.5\\text{ mrad}' },
+        { text: '. Assuming conservative transverse forces and constant forward momentum ' },
+        { tex: 'p_z' },
+        { text: ', prove that compressing the beam spot to ' },
+        { tex: 'r_1 = 0.2\\text{ mm}' },
+        { text: ' forces the angular divergence to increase to at least ' },
+        { tex: '15\\text{ mrad}' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Apply Liouville\'s theorem to the transverse phase space ' },
+        { tex: '(x, p_x)' },
+        { text: ' where ' },
+        { tex: 'p_x \\approx p_z \\theta' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Phase-space area conservation',
+          tex: 'A = \\pi x_{\\max} p_{x,\\max} = \\text{const}',
+        },
+        {
+          heading: 'Substitute paraxial momentum p_x = p_z θ',
+          tex: 'r_1 \\theta_1 \\ge r_0 \\theta_0 \\implies \\theta_1 \\ge \\frac{r_0}{r_1}\\theta_0 = 10 \\times 1.5\\text{ mrad} = 15\\text{ mrad}',
+        },
+        {
+          heading: 'Physical bound',
+          text: 'No arrangement of static electric or magnetic lenses can simultaneously shrink both beam size and angular spread; only dissipative cooling (radiation damping, stochastic cooling) can shrink phase-space volume.',
+        },
+      ],
+      takeaway: 'Liouville’s theorem yields ironclad inequality bounds (brightness theorem, beam emittance, étendue in optics) without solving a single trajectory.',
+    },
+    {
+      id: 'lio-2',
+      title: 'Damped Oscillator Phase-Area Contraction',
+      level: 'Intermediate · Divergence',
+      statementParts: [
+        { text: 'A 1D particle satisfies ' },
+        { tex: '\\ddot{q} + \\gamma \\dot{q} + \\omega_0^2 q = f(t)' },
+        { text: ' with an arbitrary time-dependent force ' },
+        { tex: 'f(t)' },
+        { text: '. Show that the area ' },
+        { tex: 'A(t)' },
+        { text: ' of any ensemble of initial conditions decays as ' },
+        { tex: 'A(t) = A_0 e^{-\\gamma t}' },
+        { text: ' independent of both ' },
+        { tex: '\\omega_0' },
+        { text: ' and ' },
+        { tex: 'f(t)' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Compute the phase-space divergence ' },
+        { tex: '\\nabla \\cdot (\\dot{q}, \\dot{p})' },
+        { text: ' using the continuity equation ' },
+        { tex: 'dA/dt = \\iint (\\nabla\\cdot\\mathbf{F})\\,dq\\,dp' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'First-order system',
+          tex: '\\dot{q} = \\frac{p}{m}, \\qquad \\dot{p} = -m\\omega_0^2 q - \\gamma p + m f(t)',
+        },
+        {
+          heading: 'Take the divergence',
+          tex: '\\frac{\\partial \\dot{q}}{\\partial q} + \\frac{\\partial \\dot{p}}{\\partial p} = 0 + (-\\gamma) = -\\gamma',
+          text: 'Both the restoring potential and external force drop out completely.',
+        },
+        {
+          heading: 'Integrate in time',
+          tex: '\\frac{dA}{dt} = -\\gamma A \\implies A(t) = A_0 e^{-\\gamma t}',
+        },
+      ],
+      takeaway: 'Any driving force f(t) translates and folds phase space, while linear velocity damping sets the exact global area shrinkage rate.',
+    },
+  ],
+
+  adiabatic: [
+    {
+      id: 'ad-1',
+      title: 'Pendulum with a Slowly Shortened String',
+      level: 'IPhO Classic · Action Integral',
+      statementParts: [
+        { text: 'A small-angle pendulum of initial length ' },
+        { tex: 'l_0' },
+        { text: ' oscillates with amplitude ' },
+        { tex: '\\theta_0' },
+        { text: '. Its string is pulled upward very slowly to length ' },
+        { tex: 'l_1 = l_0/4' },
+        { text: '. Find the new angular amplitude ' },
+        { tex: '\\theta_1' },
+        { text: ' and the ratio of final to initial energy ' },
+        { tex: 'E_1/E_0' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Conserve the action ' },
+        { tex: 'I = E/\\omega' },
+        { text: ', remembering that ' },
+        { tex: 'E = \\tfrac{1}{2}mgl\\theta_{\\max}^2' },
+        { text: ' and ' },
+        { tex: '\\omega = \\sqrt{g/l}' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Express action in terms of length and angle',
+          tex: 'I = \\frac{E}{\\omega} = \\frac{\\frac{1}{2}mgl\\theta_{\\max}^2}{\\sqrt{g/l}} = \\frac{1}{2}m\\sqrt{g}\\,l^{3/2}\\theta_{\\max}^2 = \\text{const}',
+        },
+        {
+          heading: 'Solve for θ₁',
+          tex: '\\theta_1 = \\theta_0 \\left(\\frac{l_0}{l_1}\\right)^{3/4} = 4^{3/4}\\theta_0 = 2\\sqrt{2}\\,\\theta_0',
+        },
+        {
+          heading: 'Energy ratio (work done by pulling hand)',
+          tex: '\\frac{E_1}{E_0} = \\frac{\\omega_1}{\\omega_0} = \\sqrt{\\frac{l_0}{l_1}} = 2',
+        },
+      ],
+      takeaway: 'Using E/ω = const bypasses integrating the time-averaged tension force T = mg + mlθ̇² explicitly.',
+    },
+    {
+      id: 'ad-2',
+      title: 'Bouncing Ball Between Slowly Approaching Walls',
+      level: 'Olympiad · Fermi Acceleration',
+      statementParts: [
+        { text: 'A particle of speed ' },
+        { tex: 'v_0' },
+        { text: ' bounces elastically between two parallel walls separated by ' },
+        { tex: 'L_0' },
+        { text: '. One wall moves inward very slowly until the gap is ' },
+        { tex: 'L_1' },
+        { text: '. Use the action integral to find ' },
+        { tex: 'v_1' },
+        { text: ' and identify the regime where the adiabatic law fails.' },
+      ],
+      hintParts: [
+        { text: 'The phase trajectory is a rectangle of width ' },
+        { tex: 'L' },
+        { text: ' and height ' },
+        { tex: '2mv' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Evaluate the rectangular action integral',
+          tex: 'I = \\frac{1}{2\\pi}\\oint p\\,dq = \\frac{2mvL}{2\\pi} = \\frac{mvL}{\\pi} = \\text{const}',
+        },
+        {
+          heading: 'Find the final speed',
+          tex: 'v_1 = v_0\\frac{L_0}{L_1}, \\qquad K_1 = K_0\\left(\\frac{L_0}{L_1}\\right)^2',
+          text: 'This reproduces the 1D ideal-gas adiabatic law PV³ = const (γ_ad = 3).',
+        },
+        {
+          heading: 'Breakdown criterion',
+          text: 'Adiabaticity requires the wall speed u_w ≪ v so many bounces occur before L changes appreciably. If u_w ~ v, the phase shift per collision jumps abruptly.',
+        },
+      ],
+      takeaway: 'Even a discontinuous wall-bounce potential has a clean conserved phase-space area whenever the boundary moves slowly compared to the particle.',
+    },
+  ],
+
+  friction: [
+    {
+      id: 'fr-1',
+      title: 'Rolling Transition Time & Energy Lost on a Flat Floor',
+      level: 'IPhO Classic · Contact Impulse',
+      statementParts: [
+        { text: 'A uniform cylinder (' },
+        { tex: '\\chi = I/(mR^2) = \\tfrac{1}{2}' },
+        { text: ') is launched onto a flat rough floor with speed ' },
+        { tex: 'v_0' },
+        { text: ' and backspin ' },
+        { tex: '\\omega_0 = -v_0/R' },
+        { text: ' (so ' },
+        { tex: 'R\\omega_0 = -v_0' },
+        { text: '). Find the time ' },
+        { tex: 't_s' },
+        { text: ' to reach pure rolling, the final speed ' },
+        { tex: 'v_f' },
+        { text: ', and the fraction of initial kinetic energy dissipated.' },
+      ],
+      hintParts: [
+        { text: 'Along the phase trajectory on a horizontal floor, ' },
+        { tex: 'v + \\chi R\\omega' },
+        { text: ' is conserved because friction exerts zero torque about the contact line.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Find final rolling speed directly from the invariant',
+          tex: 'v_f(1 + \\chi) = v_0 + \\chi(R\\omega_0) \\implies v_f = \\frac{v_0 + \\frac{1}{2}(-v_0)}{3/2} = \\frac{v_0}{3}',
+        },
+        {
+          heading: 'Compute time to hit the s = v − Rω = 0 line',
+          tex: 'v(t) = v_0 - \\mu_k g t \\implies t_s = \\frac{v_0 - v_f}{\\mu_k g} = \\frac{2v_0}{3\\mu_k g}',
+        },
+        {
+          heading: 'Energy dissipated',
+          tex: 'K_0 = \\frac{1}{2}mv_0^2(1 + \\chi) = \\frac{3}{4}mv_0^2, \\quad K_f = \\frac{3}{4}m\\left(\\frac{v_0}{3}\\right)^2 = \\frac{1}{12}mv_0^2',
+          text: 'Thus 8/9 (88.9%) of the initial kinetic energy is converted into heat during the slip phase!',
+        },
+      ],
+      takeaway: 'In the (v, Rω) plane, every horizontal-surface slip trajectory is a straight line of slope −1/χ hitting the pure rolling diagonal.',
+    },
+    {
+      id: 'fr-2',
+      title: 'Critical Angle Separating Pure Rolling from Continuous Slip',
+      level: 'Intermediate · Filippov Cone',
+      statementParts: [
+        { text: 'A hollow ring (' },
+        { tex: '\\chi = 1' },
+        { text: ') and a solid sphere (' },
+        { tex: '\\chi = 2/5' },
+        { text: ') are released from rest on an incline of angle ' },
+        { tex: '\\theta' },
+        { text: ' with static friction coefficient ' },
+        { tex: '\\mu_s = 0.30' },
+        { text: '. Which object begins slipping first as ' },
+        { tex: '\\theta' },
+        { text: ' is slowly raised?' },
+      ],
+      hintParts: [
+        { text: 'Compare the required static friction ' },
+        { tex: 'f_s = \\frac{\\chi}{1+\\chi}mg\\sin\\theta' },
+        { text: ' against ' },
+        { tex: '\\mu_s mg\\cos\\theta' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Derive maximum rolling angle',
+          tex: '\\tan\\theta_{\\max} = \\frac{1 + \\chi}{\\chi}\\,\\mu_s',
+        },
+        {
+          heading: 'Evaluate for ring (χ = 1) vs. sphere (χ = 2/5)',
+          tex: '\\tan\\theta_{\\text{ring}} = 2(0.30) = 0.60 \\;(\\theta \\approx 31.0^\\circ), \\qquad \\tan\\theta_{\\text{sphere}} = 3.5(0.30) = 1.05 \\;(\\theta \\approx 46.4^\\circ)',
+        },
+        {
+          heading: 'Physical explanation',
+          text: 'The hollow ring needs more torque to spin up its mass at the rim, so its required static friction hits the Coulomb cone limit much earlier than the sphere.',
+        },
+      ],
+      takeaway: 'Higher rotational inertia χ lowers the static cone ceiling, narrowing the parameter window where pure rolling is stable.',
+    },
+  ],
+
+  poincare: [
+    {
+      id: 'po-1',
+      title: 'Resonant Driving of a Linear Oscillator on a Stroboscopic Cut',
+      level: 'Foundational · Driven Maps',
+      statementParts: [
+        { text: 'A damped harmonic oscillator obeys ' },
+        { tex: '\\ddot{x} + \\gamma\\dot{x} + \\omega_0^2 x = F_0\\cos(\\Omega t)' },
+        { text: '. Describe the long-term pattern of points on the stroboscopic Poincaré section sampled at ' },
+        { tex: 't_n = 2\\pi n/\\Omega' },
+        { text: ' and determine its exact coordinates ' },
+        { tex: '(x^*, p^*)' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Find the steady-state solution ' },
+        { tex: 'x_{\\mathrm{ss}}(t) = A\\cos(\\Omega t - \\phi)' },
+        { text: ' and evaluate ' },
+        { tex: 'x_{\\mathrm{ss}}(0)' },
+        { text: ' and ' },
+        { tex: 'm\\dot{x}_{\\mathrm{ss}}(0)' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Steady-state amplitude and phase',
+          tex: 'A = \\frac{F_0}{\\sqrt{(\\omega_0^2 - \\Omega^2)^2 + \\gamma^2\\Omega^2}}, \\qquad \\tan\\phi = \\frac{\\gamma\\Omega}{\\omega_0^2 - \\Omega^2}',
+        },
+        {
+          heading: 'Evaluate stroboscopic fixed point',
+          tex: 'x^* = A\\cos\\phi, \\qquad p^* = m\\Omega A\\sin\\phi',
+        },
+        {
+          heading: 'Uniqueness on the Poincaré map',
+          text: 'All transient terms decay as e^(−γt/2), so every initial condition spirals into the exact same single fixed point on the stroboscopic plane.',
+        },
+      ],
+      takeaway: 'A single fixed point on a Poincaré map represents a period-1 orbit synchronized with the driver; k distinct dots denote a period-k subharmonic.',
+    },
+    {
+      id: 'po-2',
+      title: 'Why Chaos Requires at Least Three First-Order Dimensions',
+      level: 'Olympiad · Topology',
+      statementParts: [
+        { text: 'Explain via the Poincaré–Bendixson theorem why an autonomous 1-DOF oscillator ' },
+        { tex: '(q, p)' },
+        { text: ' can never exhibit chaotic strange attractors, yet adding periodic forcing ' },
+        { tex: '\\varepsilon\\cos(\\Omega t)' },
+        { text: ' unlocks chaos.' },
+      ],
+      hintParts: [
+        { text: 'Consider the extended phase space ' },
+        { tex: '(q, p, \\phi)' },
+        { text: ' with ' },
+        { tex: '\\phi = \\Omega t \\bmod 2\\pi' },
+        { text: ' and note whether curves can weave over one another without intersecting.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Autonomous 2D phase plane constraint',
+          text: 'In 2D, any trajectory forms a Jordan barrier that splits the plane into inside and outside. By Poincaré–Bendixson, bounded trajectories can only approach fixed points, periodic limit cycles, or heteroclinic loops.',
+        },
+        {
+          heading: 'Extended 3D space enables stretching and folding',
+          tex: '\\dot{q} = \\frac{p}{m}, \\quad \\dot{p} = -V\'(q) - \\gamma_d \\frac{p}{m} + \\varepsilon\\cos\\phi, \\quad \\dot{\\phi} = \\Omega',
+          text: 'In 3D, a flow can stretch exponentially in one direction while folding back across itself without crossing—producing horseshoe maps and strange attractors on the 2D stroboscopic cut.',
+        },
+      ],
+      takeaway: 'Adding a periodic drive raises phase-space dimension from 2 to 3, removing the topological wall that prevents chaos in autonomous 1-DOF systems.',
+    },
+  ],
+
+  'navier-stokes': [
+    {
+      id: 'ns-1',
+      title: 'Exact Viscous Decay of a 2D Taylor–Green Vortex',
+      level: 'Olympiad · Exact PDE Solution',
+      statementParts: [
+        { text: 'Verify that ' },
+        { tex: 'u(x,y,t) = U\\sin x\\cos y\\,e^{-\\alpha t}' },
+        { text: ', ' },
+        { tex: 'v(x,y,t) = -U\\cos x\\sin y\\,e^{-\\alpha t}' },
+        { text: ' solves the full nonlinear 2D incompressible Navier–Stokes equation, determine ' },
+        { tex: '\\alpha' },
+        { text: ' in terms of viscosity ' },
+        { tex: '\\nu' },
+        { text: ', and find the required pressure field ' },
+        { tex: 'p(x,y,t)' },
+        { text: '.' },
+      ],
+      hintParts: [
+        { text: 'Check ' },
+        { tex: '\\nabla \\cdot \\mathbf{u} = 0' },
+        { text: ' and show that the convective term ' },
+        { tex: '(\\mathbf{u}\\cdot\\nabla)\\mathbf{u}' },
+        { text: ' is a pure gradient that pressure cancels exactly!' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Check incompressibility & Laplacian',
+          tex: '\\nabla\\cdot\\mathbf{u} = U(\\cos x\\cos y - \\cos x\\cos y)e^{-\\alpha t} = 0, \\qquad \\nabla^2\\mathbf{u} = -2\\mathbf{u}',
+        },
+        {
+          heading: 'Evaluate the nonlinear convective term',
+          tex: '(\\mathbf{u}\\cdot\\nabla)\\mathbf{u} = \\frac{U^2}{2}e^{-2\\alpha t}\\begin{pmatrix}\\sin 2x \\\\ \\sin 2y\\end{pmatrix} = \\nabla\\!\\left[-\\frac{U^2}{4}(\\cos 2x + \\cos 2y)e^{-2\\alpha t}\\right]',
+        },
+        {
+          heading: 'Balance momentum equation',
+          tex: '\\alpha = 2\\nu, \\qquad p(x,y,t) = \\frac{\\rho U^2}{4}(\\cos 2x + \\cos 2y)e^{-4\\nu t}',
+          text: 'Kinetic energy decays exponentially as K(t) = K₀ e^(−4νt), doubling the decay rate because K ∝ u².',
+        },
+      ],
+      takeaway: 'In 2D Taylor–Green flow, nonlinearity is completely absorbed by pressure, making the viscous decay exact for all Reynolds numbers.',
+    },
+    {
+      id: 'ns-2',
+      title: 'Okubo–Weiss Topology of Linear Shear Flow',
+      level: 'Intermediate · Flow Geometry',
+      statementParts: [
+        { text: 'Consider the 2D velocity field ' },
+        { tex: '\\dot{x} = Sx - \\Omega y, \\; \\dot{y} = \\Omega x - Sy' },
+        { text: ' with ' },
+        { tex: 'S > \\Omega > 0' },
+        { text: '. Find the angle between the stretching and compressing stagnation axes, and show that as ' },
+        { tex: 'S \\to \\Omega^+' },
+        { text: ' the two axes collapse onto the single line ' },
+        { tex: 'y = x' },
+        { text: ' (pure shear).' },
+      ],
+      hintParts: [
+        { text: 'Compute eigenvalues ' },
+        { tex: '\\lambda = \\pm\\sqrt{S^2 - \\Omega^2}' },
+        { text: ' of ' },
+        { tex: '\\mathbf{A} = \\begin{pmatrix}S & -\\Omega\\\\ \\Omega & -S\\end{pmatrix}' },
+        { text: '.' },
+      ],
+      solutionSteps: [
+        {
+          heading: 'Eigenvalues & Okubo–Weiss parameter',
+          tex: '\\det(\\mathbf{A} - \\lambda\\mathbf{I}) = \\lambda^2 + (\\Omega^2 - S^2) = 0 \\implies \\lambda = \\pm\\sqrt{-Q}',
+        },
+        {
+          heading: 'Find slopes of the two invariant axes',
+          tex: 'm_+ = \\frac{S - \\sqrt{S^2 - \\Omega^2}}{\\Omega}, \\qquad m_- = \\frac{S + \\sqrt{S^2 - \\Omega^2}}{\\Omega}',
+          text: 'Notice m₊m₋ = 1, so the two axes are symmetric reflections across the diagonal y = x.',
+        },
+        {
+          heading: 'Pure shear limit S → Ω⁺',
+          text: 'Both slopes converge to m₊ = m₋ = 1 (the line y = x), creating a non-hyperbolic Jordan block where fluid lines stretch linearly rather than exponentially in time.',
+        },
+      ],
+      takeaway: 'Pure shear sits right on the boundary Q = 0 between exponential hyperbolic mixing and closed elliptic rotation.',
+    },
+  ],
+};

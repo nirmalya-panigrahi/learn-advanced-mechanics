@@ -4,7 +4,9 @@ import {
   POTENTIAL_META,
 } from '../../physics/potentials';
 import { OverlayState, PhaseSpaceState, PotentialPreset } from '../../types/phaseSpace';
+import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
 import { MathText } from '../MathText';
+import { OlympiadSection } from '../OlympiadSection';
 import { PhaseCanvas } from '../PhaseCanvas';
 import { PotentialCurveChart } from '../PotentialCurveChart';
 import { SharedToolbar } from '../SharedToolbar';
@@ -50,7 +52,7 @@ export function FixedPointsPage({
     <div className="space-y-8 pb-16">
       {/* Page Title */}
       <section className="space-y-2 pt-4">
-        <p className="text-xs font-medium text-[#52605C]">01 · Fixed Points & Linearization</p>
+        <p className="text-xs font-medium text-[#52605C]">02 · Fixed Points & Linearization</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#141918] sm:text-4xl">
           Equilibria, Jacobian flow, and bifurcation breakdown
         </h1>
@@ -275,6 +277,8 @@ export function FixedPointsPage({
           </ul>
         </div>
       </section>
+
+      <OlympiadSection problems={OLYMPIAD_PROBLEMS['fixed-points']} />
     </div>
   );
 }

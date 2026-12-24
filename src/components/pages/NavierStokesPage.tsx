@@ -10,8 +10,10 @@ import {
   integrateFluidTracer,
   simulateViscousEnergy,
 } from '../../physics/navierStokes';
+import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
 import { useCanvasSize } from '../../hooks/useCanvasSize';
 import { MathText } from '../MathText';
+import { OlympiadSection } from '../OlympiadSection';
 import { SliderField } from '../SliderField';
 
 const PRESETS: FluidPreset[] = ['stagnation', 'taylor-green', 'shear'];
@@ -316,7 +318,7 @@ export function NavierStokesPage() {
   return (
     <div className="space-y-8 pb-16">
       <section className="space-y-2 pt-4">
-        <p className="text-xs font-medium text-[#52605C]">06 · Navier–Stokes & Fluid Topology</p>
+        <p className="text-xs font-medium text-[#52605C]">08 · Navier–Stokes & Fluid Topology</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#141918] sm:text-4xl">
           Incompressible flow, strain–vorticity geometry, and viscous decay
         </h1>
@@ -594,6 +596,8 @@ export function NavierStokesPage() {
           </p>
         </div>
       </section>
+
+      <OlympiadSection problems={OLYMPIAD_PROBLEMS['navier-stokes']} />
     </div>
   );
 }

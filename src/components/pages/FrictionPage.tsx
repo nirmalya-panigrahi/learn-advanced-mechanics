@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { simulateRollingWithSlip } from '../../physics/integrators';
 import { useCanvasSize } from '../../hooks/useCanvasSize';
 import { FrictionState, PhaseSpaceState } from '../../types/phaseSpace';
+import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
 import { MathText } from '../MathText';
+import { OlympiadSection } from '../OlympiadSection';
 import { SliderField } from '../SliderField';
 
 interface FrictionPageProps {
@@ -205,7 +207,7 @@ export function FrictionPage({ state, onUpdateFriction }: FrictionPageProps) {
   return (
     <div className="space-y-8 pb-16">
       <section className="space-y-2 pt-4">
-        <p className="text-xs font-medium text-[#52605C]">04 · Rolling-with-Slip Friction</p>
+        <p className="text-xs font-medium text-[#52605C]">06 · Rolling-with-Slip Friction</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#141918] sm:text-4xl">
           Piecewise-smooth switching at v_rel = 0
         </h1>
@@ -417,6 +419,8 @@ export function FrictionPage({ state, onUpdateFriction }: FrictionPageProps) {
           </p>
         </div>
       </section>
+
+      <OlympiadSection problems={OLYMPIAD_PROBLEMS.friction} />
     </div>
   );
 }

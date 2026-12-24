@@ -3,7 +3,9 @@ import { computePoincareSection } from '../../physics/integrators';
 import { POTENTIAL_META } from '../../physics/potentials';
 import { useCanvasSize } from '../../hooks/useCanvasSize';
 import { OverlayState, PhaseSpaceState, PotentialPreset } from '../../types/phaseSpace';
+import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
 import { MathText } from '../MathText';
+import { OlympiadSection } from '../OlympiadSection';
 import { SharedToolbar } from '../SharedToolbar';
 import { SliderField } from '../SliderField';
 
@@ -200,7 +202,7 @@ export function PoincarePage({
   return (
     <div className="space-y-8 pb-16">
       <section className="space-y-2 pt-4">
-        <p className="text-xs font-medium text-[#52605C]">05 · Poincaré Cuts & Driven Flow</p>
+        <p className="text-xs font-medium text-[#52605C]">07 · Poincaré Cuts & Driven Flow</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#141918] sm:text-4xl">
           Stroboscopic maps, Liouville area, and attractors
         </h1>
@@ -345,6 +347,8 @@ export function PoincarePage({
           </ul>
         </div>
       </section>
+
+      <OlympiadSection problems={OLYMPIAD_PROBLEMS.poincare} />
     </div>
   );
 }
