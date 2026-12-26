@@ -240,9 +240,13 @@ export function FrictionPage({ state, onUpdateFriction }: FrictionPageProps) {
         </div>
         <span className="text-xs font-medium text-[#313D39]">
           Rolling criterion:{' '}
-          <span className={canStick ? 'text-[#0F766E]' : 'text-[#C2410C]'}>
+          <span className={firstStick ? 'text-[#0F766E]' : canStick ? 'text-[#B45309]' : 'text-[#C2410C]'}>
             μₛ = {friction.muStatic.toFixed(2)} {canStick ? '≥' : '<'} {Math.abs(criticalMu).toFixed(2)}{' '}
-            {canStick ? '(Locks to rolling)' : '(Continuous slip)'}
+            {firstStick
+              ? `(Locks at t = ${firstStick.t.toFixed(2)} s)`
+              : canStick
+                ? '(Static cone allows stick, but low μₖ / short window prevents lock-in)'
+                : '(Continuous slip)'}
           </span>
         </span>
       </div>

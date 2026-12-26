@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  computeOkuboWeiss,
+  computeOkuboWeissAtPoint,
   DEFAULT_FLUID_PARAMS,
   evalFluidField,
   FLUID_PRESET_META,
@@ -26,7 +26,10 @@ export function NavierStokesPage() {
 
   const meta = FLUID_PRESET_META[params.preset];
   const bounds = meta.bounds;
-  const okubo = useMemo(() => computeOkuboWeiss(params), [params]);
+  const okubo = useMemo(
+    () => computeOkuboWeissAtPoint(params, seed.x, seed.y),
+    [params, seed.x, seed.y]
+  );
   const tracer = useMemo(
     () => integrateFluidTracer(seed.x, seed.y, params, 240, 0.035),
     [seed, params]
@@ -401,7 +404,9 @@ export function NavierStokesPage() {
               <p className="mt-0.5 text-sm font-semibold text-[#141918]">{okubo.label}</p>
             </div>
             <div>
-              <p className="text-xs text-[#52605C]">Okubo–Weiss Q</p>
+              <p className="text-xs text-[#52605C]">
+                {params.preset === 'stagnation' ? 'Okubo–Weiss Q' : 'Local Q(x₀, y₀)'}
+              </p>
               <p
                 className={`mt-0.5 font-mono text-sm font-medium tabular-nums ${
                   okubo.regime === 'vortex'
@@ -415,15 +420,19 @@ export function NavierStokesPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#52605C]">Reynolds Number</p>
-              <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#1D4ED8]">
-                Re = {okubo.reynolds.toFixed(1)}
+              <p className="text-xs text-[#52605C]">Local ∇·u</p>
+              <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#0F766E]">
+                {Math.abs(okubo.divergence) < 1e-4 ? '0.000' : okubo.divergence.toFixed(3)}
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#52605C]">Dissipation νE</p>
-              <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#C2410C]">
-                {initialDiss.toFixed(3)}
+              <p className="text-xs text-[#52605C]">
+                {params.preset === 'taylor-green' ? 'Dissipation νE' : 'Reynolds Number'}
+              </p>
+              <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#1D4ED8]">
+                {params.preset === 'taylor-green'
+                  ? initialDiss.toFixed(3)
+                  : `Re = ${okubo.reynolds.toFixed(1)}`}
               </p>
             </div>
           </div>
@@ -492,58 +501,79 @@ export function NavierStokesPage() {
             />
           </div>
 
-          <div className="rounded-lg border border-[#DCE2DC] bg-white p-3">
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="font-medium text-[#313D39]">Kinetic Energy K(t)</span>
-              <span className="font-mono text-[#1D4ED8]">
-                {params.viscosity === 0 ? 'Euler (conserved)' : 'dK/dt = −νE + P'}
-              </span>
+          {params.preset === 'taylor-green' ? (
+            <div className="rounded-lg border border-[#DCE2DC] bg-white p-3">
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-medium text-[#313D39]">Exact Energy ⟨K(t)⟩</span>
+                <span className="font-mono text-[#1D4ED8]">
+                  {params.viscosity === 0 ? 'Euler (conserved)' : 'dK/dt = −4νK + P'}
+                </span>
+              </div>
+              <svg
+                viewBox={`0 0 ${energyChart.w} ${energyChart.h}`}
+                className="h-auto w-full"
+                role="img"
+                aria-label="Exact viscous kinetic energy decay of the 2D Taylor-Green vortex"
+              >
+                <rect
+                  x={energyChart.padL}
+                  y={energyChart.padT}
+                  width={energyChart.w - energyChart.padL - energyChart.padR}
+                  height={energyChart.h - energyChart.padT - energyChart.padB}
+                  fill="#FAFBFA"
+                  stroke="#E4E9E4"
+                />
+                <line
+                  x1={energyChart.padL}
+                  y1={energyChart.inviscidY}
+                  x2={energyChart.w - energyChart.padR}
+                  y2={energyChart.inviscidY}
+                  stroke="#9AA5A1"
+                  strokeDasharray="4 4"
+                />
+                <path d={energyChart.pathD} fill="none" stroke="#1D4ED8" strokeWidth="2.2" />
+                <text
+                  x={energyChart.padL - 5}
+                  y={energyChart.padT + 9}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill="#52605C"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {energyChart.kMax.toFixed(2)}
+                </text>
+                <text
+                  x={energyChart.w - energyChart.padR}
+                  y={energyChart.h - 7}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill="#52605C"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  t (s) →
+                </text>
+              </svg>
             </div>
-            <svg
-              viewBox={`0 0 ${energyChart.w} ${energyChart.h}`}
-              className="h-auto w-full"
-              role="img"
-              aria-label="Viscous kinetic energy decay over time compared to inviscid Euler flow"
-            >
-              <rect
-                x={energyChart.padL}
-                y={energyChart.padT}
-                width={energyChart.w - energyChart.padL - energyChart.padR}
-                height={energyChart.h - energyChart.padT - energyChart.padB}
-                fill="#FAFBFA"
-                stroke="#E4E9E4"
-              />
-              <line
-                x1={energyChart.padL}
-                y1={energyChart.inviscidY}
-                x2={energyChart.w - energyChart.padR}
-                y2={energyChart.inviscidY}
-                stroke="#9AA5A1"
-                strokeDasharray="4 4"
-              />
-              <path d={energyChart.pathD} fill="none" stroke="#1D4ED8" strokeWidth="2.2" />
-              <text
-                x={energyChart.padL - 5}
-                y={energyChart.padT + 9}
-                textAnchor="end"
-                fontSize="9"
-                fill="#52605C"
-                fontFamily="IBM Plex Mono, monospace"
+          ) : (
+            <div className="space-y-2 rounded-lg border border-[#DCE2DC] bg-white p-4 text-xs leading-relaxed text-[#43504C]">
+              <p className="font-medium text-[#141918]">Global Energy Decay</p>
+              <p>
+                {params.preset === 'stagnation'
+                  ? 'Linear stagnation flow grows linearly with distance (|u| ∝ r), so total kinetic energy is unbounded on ℝ² and has no single exponential decay rate.'
+                  : 'The cat’s-eye shear layer is a multi-mode nonlinear flow without an exact single-mode exponential decay law.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setParams((p) => ({ ...p, preset: 'taylor-green' }));
+                  setSeed({ x: 1.2, y: 1.0 });
+                }}
+                className="min-h-[34px] rounded-md border border-[#1D4ED8]/40 bg-[#EEF2FF] px-3 py-1 text-xs font-medium text-[#1D4ED8] cursor-pointer hover:bg-[#E0E7FF]"
               >
-                {energyChart.kMax.toFixed(1)}
-              </text>
-              <text
-                x={energyChart.w - energyChart.padR}
-                y={energyChart.h - 7}
-                textAnchor="end"
-                fontSize="9"
-                fill="#52605C"
-                fontFamily="IBM Plex Mono, monospace"
-              >
-                t (s) →
-              </text>
-            </svg>
-          </div>
+                Switch to Taylor–Green for exact K(t)
+              </button>
+            </div>
+          )}
         </aside>
       </section>
 

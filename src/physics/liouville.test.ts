@@ -29,6 +29,34 @@ describe('Liouville phase-area physics (Blue Pill happy paths)', () => {
     expect(t2.area).toBeLessThan(t2.theoreticalArea * 1.15);
     expect(t2.area).toBeGreaterThan(t2.theoreticalArea * 0.85);
   });
+
+  it('preserves phase-space area near 100% on stretched filament near saddle (q=3, p=0, t=6)', () => {
+    const state = { ...DEFAULT_PHASE_STATE, potential: 'pendulum' as const, damping: 0, q: 3.0, p: 0 };
+    const t0 = advectPhaseBlob(state, 0, 0.25, 0.25);
+    const t6 = advectPhaseBlob(state, 6.0, 0.25, 0.25);
+    expect(t6.vertexCount).toBeGreaterThan(100);
+    expect(t6.area / t0.area).toBeGreaterThan(0.95);
+    expect(t6.area / t0.area).toBeLessThan(1.05);
+  });
+
+  it('uses relativistic divergence -gamma_d/(m*gamma^3) when relativity and damping are both on', () => {
+    const state = {
+      ...DEFAULT_PHASE_STATE,
+      potential: 'pendulum' as const,
+      relativistic: true,
+      cScale: 2.0,
+      damping: 0.5,
+      mass: 1.0,
+      q: 0.2,
+      p: 2.6,
+    };
+    const t0 = advectPhaseBlob(state, 0, 0.2, 0.2);
+    const t2 = advectPhaseBlob(state, 2.0, 0.2, 0.2);
+    const naiveClassicalArea = t0.area * Math.exp((-state.damping * 2.0) / state.mass);
+    expect(t2.theoreticalArea).toBeGreaterThan(naiveClassicalArea * 1.2);
+    expect(t2.area / t2.theoreticalArea).toBeGreaterThan(0.9);
+    expect(t2.area / t2.theoreticalArea).toBeLessThan(1.1);
+  });
 });
 
 describe('Liouville edge cases (Red Pill adversarial scenarios)', () => {

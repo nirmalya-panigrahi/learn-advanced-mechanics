@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
-import { evalHamiltonian, evalPotential, evalVelocity, POTENTIAL_META } from '../../physics/potentials';
+import { evalForce, evalHamiltonian, evalPotential, evalVelocity, POTENTIAL_META } from '../../physics/potentials';
 import { OverlayState, PhaseSpaceState, PotentialPreset } from '../../types/phaseSpace';
 import { MathText } from '../MathText';
 import { OlympiadSection } from '../OlympiadSection';
@@ -30,9 +30,9 @@ export function FoundationsPage({
   const speed = evalVelocity(state.p, state);
   const slope = useMemo(() => {
     if (Math.abs(speed) < 0.04) return '∞ (vertical)';
-    const f = POTENTIAL_META[state.potential] ? -(state.barrier * Math.sin(state.q)) : 0;
+    const f = evalForce(state.q, state);
     return (f / speed).toFixed(2);
-  }, [speed, state.barrier, state.potential, state.q]);
+  }, [speed, state]);
 
   return (
     <div className="space-y-8 pb-16">

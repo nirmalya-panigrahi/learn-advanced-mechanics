@@ -6,7 +6,10 @@ import {
 import {
   evalGamma,
   evalHamiltonian,
+  evalPotential,
+  getLocalWellMinimum,
   getSeparatrixEnergy,
+  momentumFromEnergy,
 } from '../../physics/potentials';
 import { OverlayState, PhaseSpaceState, PotentialPreset } from '../../types/phaseSpace';
 import { OLYMPIAD_PROBLEMS } from '../../data/olympiadProblems';
@@ -115,7 +118,9 @@ export function SeparatrixPage({
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#52605C]">Period T(E)</p>
+              <p className="text-xs text-[#52605C]">
+                {currentLoop.isRotation ? 'Rotation Period' : 'Period T(E)'}
+              </p>
               <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#0F766E]">
                 {currentLoop.period ? `${currentLoop.period.toFixed(2)} s` : '∞ / open'}
               </p>
@@ -171,13 +176,20 @@ export function SeparatrixPage({
 
             <button
               type="button"
+              disabled={eSep === null}
               onClick={() => {
-                if (state.potential === 'pendulum') onUpdate({ q: 0, p: Math.sqrt(4 * state.barrier * state.mass) - 0.04 });
-                else if (state.potential === 'duffing') onUpdate({ q: 1.0, p: Math.sqrt(0.5 * state.barrier * state.mass) - 0.03 });
-                else if (state.potential === 'centrifugal') onUpdate({ q: 2.2, p: 0.72 });
-                else onUpdate({ q: 0.3, p: 1.6 });
+                const qMin = getLocalWellMinimum(state);
+                if (qMin === null || eSep === null) return;
+                const vMin = evalPotential(qMin, state);
+                const gap = eSep - vMin;
+                if (gap <= 1e-5) return;
+                const eTarget = eSep - 0.08 * gap;
+                const pTarget = momentumFromEnergy(qMin, eTarget, state);
+                if (pTarget !== null) {
+                  onUpdate({ q: qMin, p: Math.max(0.01, pTarget) });
+                }
               }}
-              className="min-h-[40px] w-full rounded-md border border-[#C2410C]/40 bg-[#FFF7ED] px-3 py-2 text-xs font-medium text-[#C2410C] cursor-pointer hover:bg-[#FFEDD5] transition-colors"
+              className="min-h-[40px] w-full rounded-md border border-[#C2410C]/40 bg-[#FFF7ED] px-3 py-2 text-xs font-medium text-[#C2410C] cursor-pointer hover:bg-[#FFEDD5] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             >
               Seed just below separatrix
             </button>
@@ -231,13 +243,14 @@ export function SeparatrixPage({
           <div className="rounded-lg border border-[#DCE2DC] bg-white px-4 py-3 text-sm">
             <MathText
               display
-              tex="T(E) = 2\int_{q_-}^{q_+} \frac{dq}{\partial H/\partial p} \;\xrightarrow{\;E \to E_s\;}\; \frac{2}{\lambda}\ln\left(\frac{C}{|E_s - E|}\right)"
+              tex="T_{\text{pend}} \sim \frac{2}{\lambda}\ln\!\left(\frac{C}{|E_s - E|}\right) \quad\text{vs.}\quad T_{\text{Duffing, 1-well}} \sim \frac{1}{\lambda}\ln\!\left(\frac{C}{|E_s - E|}\right)"
             />
           </div>
           <p className="text-sm leading-relaxed text-[#43504C]">
-            Because velocity vanishes linearly at the saddle (<MathText tex="\dot{q} \approx \lambda q" />),
-            the time integral develops a logarithmic pole. A particle placed exactly on the
-            separatrix takes infinite time to reach the hilltop.
+            Each pass by a saddle contributes <MathText tex="\frac{1}{\lambda}\ln|E_s - E|^{-1}" />{' '}
+            (half approaching, half departing). A librating pendulum grazes <em>two</em> saddles
+            per period (<MathText tex="2/\lambda" />), while a single inner Duffing well grazes
+            the origin saddle <em>once</em> per period (<MathText tex="1/\lambda" />).
           </p>
         </div>
 

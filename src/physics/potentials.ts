@@ -150,6 +150,7 @@ export function momentumFromEnergy(q: number, E: number, state: PhaseSpaceState)
 
 /**
  * Separatrix critical energy E_s for the active potential preset.
+ * For the tilted washboard, chooses the lower adjacent saddle (escape barrier).
  */
 export function getSeparatrixEnergy(state: PhaseSpaceState): number | null {
   const k = Math.max(0.05, state.barrier);
@@ -161,11 +162,35 @@ export function getSeparatrixEnergy(state: PhaseSpaceState): number | null {
     case 'washboard': {
       const ratio = state.tilt / k;
       if (Math.abs(ratio) >= 1) return null;
-      const qSaddle = Math.PI - Math.asin(ratio);
-      return evalPotential(qSaddle, state);
+      const q0 = Math.asin(ratio);
+      const qRight = Math.PI - q0;
+      const qLeft = -Math.PI - q0;
+      return Math.min(evalPotential(qRight, state), evalPotential(qLeft, state));
     }
     case 'centrifugal':
       return 0;
+  }
+}
+
+/**
+ * Primary stable equilibrium coordinate q_min for the active potential (or null if none exists).
+ */
+export function getLocalWellMinimum(state: PhaseSpaceState): number | null {
+  const k = Math.max(0.05, state.barrier);
+  switch (state.potential) {
+    case 'pendulum':
+      return 0;
+    case 'duffing':
+      return 1;
+    case 'washboard': {
+      const ratio = state.tilt / k;
+      if (Math.abs(ratio) >= 1) return null;
+      return Math.asin(ratio);
+    }
+    case 'centrifugal': {
+      const m = Math.max(0.2, state.mass);
+      return (state.angMomentum * state.angMomentum) / (m * k);
+    }
   }
 }
 
@@ -254,11 +279,11 @@ export function getFixedPoints(state: PhaseSpaceState): FixedPointInfo[] {
   } else if (state.potential === 'washboard') {
     const k = Math.max(0.05, state.barrier);
     const ratio = state.tilt / k;
-    if (Math.abs(ratio) < 1) {
+    if (Math.abs(ratio) < 1 - 1e-4) {
       const q0 = Math.asin(ratio);
       const qS = Math.PI - q0;
       qs.push(q0 - 2 * Math.PI, qS - 2 * Math.PI, q0, qS, q0 + 2 * Math.PI);
-    } else if (Math.abs(Math.abs(ratio) - 1) <= 0.03) {
+    } else if (Math.abs(Math.abs(ratio) - 1) <= 1e-4) {
       const qCusp = ratio > 0 ? Math.PI / 2 : -Math.PI / 2;
       qs.push(qCusp - 2 * Math.PI, qCusp, qCusp + 2 * Math.PI);
     }

@@ -158,20 +158,42 @@ export function computePoincareSection(
 }
 
 /**
- * Compute closed-loop action integral I = (1/2pi) * oint p dq for a bound energy level.
+ * Compute closed-loop action integral I = (1/2pi) * oint p dq and period T(E).
+ * Uses trigonometric substitution q = qMid + A*sin(theta) to remove the turning-point
+ * square-root singularity, giving high accuracy for both period and action.
  */
 export function computeActionIntegral(
   E: number,
   state: PhaseSpaceState,
-  samples = 220
-): { action: number; period: number | null; polygon: PhasePoint[] } {
+  samples = 200
+): { action: number; period: number | null; polygon: PhasePoint[]; isRotation?: boolean } {
   const eSep = getSeparatrixEnergy(state);
   let qLeft = -Math.PI;
   let qRight = Math.PI;
 
   if (state.potential === 'pendulum') {
     const k = Math.max(0.05, state.barrier);
-    if (E >= 2 * k || E <= 0) return { action: 0, period: null, polygon: [] };
+    if (E <= 0) return { action: 0, period: null, polygon: [] };
+    if (E > 2 * k) {
+      // Unbound periodic rotation over one full 2*pi cycle (finite period!)
+      const dq = (2 * Math.PI) / samples;
+      let area = 0;
+      let rotPeriod = 0;
+      for (let i = 0; i < samples; i++) {
+        const qMid = -Math.PI + (i + 0.5) * dq;
+        const pMid = momentumFromEnergy(qMid, E, state) ?? 0;
+        area += pMid * dq;
+        const vMid = evalVelocity(pMid, state);
+        if (vMid > 1e-9) rotPeriod += dq / vMid;
+      }
+      return {
+        action: area / (2 * Math.PI),
+        period: rotPeriod > 0 ? rotPeriod : null,
+        polygon: [],
+        isRotation: true,
+      };
+    }
+    if (Math.abs(E - 2 * k) < 1e-9) return { action: 0, period: null, polygon: [] };
     const maxA = Math.acos(1 - E / k);
     qLeft = -maxA;
     qRight = maxA;
@@ -204,7 +226,7 @@ export function computeActionIntegral(
     qRight = (-k + Math.sqrt(disc)) / (2 * E);
     if (qLeft > qRight) [qLeft, qRight] = [qRight, qLeft];
   } else {
-    // Washboard local minimum around q0
+    // Washboard local minimum around q0, bounded by the lower adjacent saddle
     const k = Math.max(0.05, state.barrier);
     if (Math.abs(state.tilt) >= k || eSep === null || E >= eSep) {
       return { action: 0, period: null, polygon: [] };
@@ -212,18 +234,27 @@ export function computeActionIntegral(
     const q0 = Math.asin(state.tilt / k);
     const vMin = evalPotential(q0, state);
     if (E <= vMin) return { action: 0, period: null, polygon: [] };
-    // Bisection for turning points
-    let lo = q0 - Math.PI;
+    // Bisection between the two adjacent saddles (-pi - q0) and (pi - q0)
+    const qSaddleLeft = -Math.PI - q0;
+    const qSaddleRight = Math.PI - q0;
+
+    let lo = qSaddleLeft;
     let hi = q0;
-    for (let i = 0; i < 28; i++) {
-      const mid = 0.5 * (lo + hi);
-      if (evalPotential(mid, state) > E) lo = mid;
-      else hi = mid;
+    if (evalPotential(lo, state) > E) {
+      for (let i = 0; i < 40; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (evalPotential(mid, state) > E) lo = mid;
+        else hi = mid;
+      }
+      qLeft = hi;
+    } else {
+      // Find turning point further left only if energy is above left saddle (already excluded by eSep)
+      qLeft = qSaddleLeft;
     }
-    qLeft = hi;
+
     lo = q0;
-    hi = Math.PI - q0;
-    for (let i = 0; i < 28; i++) {
+    hi = qSaddleRight;
+    for (let i = 0; i < 40; i++) {
       const mid = 0.5 * (lo + hi);
       if (evalPotential(mid, state) > E) hi = mid;
       else lo = mid;
@@ -231,24 +262,33 @@ export function computeActionIntegral(
     qRight = lo;
   }
 
-  const dq = (qRight - qLeft) / samples;
+  const qMidCenter = 0.5 * (qLeft + qRight);
+  const halfAmp = 0.5 * (qRight - qLeft);
+  if (halfAmp <= 1e-8) return { action: 0, period: null, polygon: [] };
+
+  // Singularity-canceling substitution: q(theta) = qMidCenter + halfAmp * sin(theta), theta in [-pi/2, pi/2]
+  const dTheta = Math.PI / samples;
   let area = 0;
   let halfPeriod = 0;
   const upper: PhasePoint[] = [];
   const lower: PhasePoint[] = [];
 
   for (let i = 0; i <= samples; i++) {
-    const q = qLeft + i * dq;
+    const theta = -0.5 * Math.PI + i * dTheta;
+    const q = qMidCenter + halfAmp * Math.sin(theta);
     const pVal = momentumFromEnergy(q, E, state) ?? 0;
     upper.push({ q, p: pVal });
     lower.push({ q, p: -pVal });
     if (i < samples) {
-      const qMid = q + 0.5 * dq;
-      const pMid = momentumFromEnergy(qMid, E, state) ?? 0;
-      area += 2 * pMid * dq;
-      const vMid = evalVelocity(pMid, state);
-      if (vMid > 1e-4) {
-        halfPeriod += dq / vMid;
+      const thMid = theta + 0.5 * dTheta;
+      const cosT = Math.cos(thMid);
+      const qM = qMidCenter + halfAmp * Math.sin(thMid);
+      const dqDt = halfAmp * cosT * dTheta;
+      const pM = momentumFromEnergy(qM, E, state) ?? 0;
+      area += 2 * pM * dqDt;
+      const vM = evalVelocity(pM, state);
+      if (vM > 1e-9) {
+        halfPeriod += dqDt / vM;
       }
     }
   }
@@ -261,71 +301,117 @@ export function computeActionIntegral(
 }
 
 /**
- * Compute T(E) curve approaching the separatrix to visualize logarithmic divergence.
+ * Compute T(E) curve approaching the separatrix for the actual active potential (including tilted washboard).
  */
 export function computePeriodDivergence(state: PhaseSpaceState): Array<{ deltaE: number; period: number }> {
   const eSep = getSeparatrixEnergy(state);
   if (eSep === null) return [];
-  const baseState: PhaseSpaceState = { ...state, damping: 0, potential: state.potential === 'washboard' ? 'pendulum' : state.potential };
-  const eMin = baseState.potential === 'pendulum' ? 0.02 * baseState.barrier : -0.24 * baseState.barrier;
-  const eTop = baseState.potential === 'pendulum' ? 2 * baseState.barrier : 0;
-  if (eTop <= eMin) return [];
+  const baseState: PhaseSpaceState = { ...state, damping: 0 };
+  const k = Math.max(0.05, baseState.barrier);
+
+  let eMin = 0;
+  if (baseState.potential === 'pendulum') {
+    eMin = 0.02 * k;
+  } else if (baseState.potential === 'duffing') {
+    eMin = -0.24 * k;
+  } else if (baseState.potential === 'washboard') {
+    const q0 = Math.asin(baseState.tilt / k);
+    eMin = evalPotential(q0, baseState) + 0.02 * (eSep - evalPotential(q0, baseState));
+  } else {
+    const m = Math.max(0.2, baseState.mass);
+    const rMin = (baseState.angMomentum * baseState.angMomentum) / (m * k);
+    eMin = evalPotential(rMin, baseState) + 0.04 * Math.abs(evalPotential(rMin, baseState));
+  }
+
+  const eTop = eSep;
+  if (eTop <= eMin + 1e-6) return [];
 
   const points: Array<{ deltaE: number; period: number }> = [];
-  const count = 32;
+  const count = 34;
   for (let i = 0; i < count; i++) {
-    const frac = 0.06 + (0.935 * i) / (count - 1);
-    const e = eMin + frac * (eTop - eMin);
-    const { period } = computeActionIntegral(e, baseState, 160);
-    if (period !== null && Number.isFinite(period) && period < 35) {
-      points.push({ deltaE: Math.max(0.001, eTop - e), period });
+    // Log-spaced approach to E_s so the divergence tail is resolved cleanly
+    const t = i / (count - 1);
+    const deltaFrac = Math.pow(10, -2.6 * t - 0.08);
+    const e = eTop - deltaFrac * (eTop - eMin);
+    const { period } = computeActionIntegral(e, baseState, 200);
+    if (period !== null && Number.isFinite(period) && period < 60) {
+      points.push({ deltaE: Math.max(1e-4, eTop - e), period });
     }
   }
   return points;
 }
 
 /**
- * Simulate an ensemble crossing the Duffing separatrix as barrier depth ramps up slowly.
- * Demonstrates sensitive capture probability split between left and right wells.
+ * Simulate an ensemble crossing the Duffing separatrix as a(t) sweeps all the way
+ * from a0 = +1 (single well) down to aEnd = -1.3 (deep double well).
+ * Uses a deterministic non-symmetric initial phase offset so finite-phase capture
+ * sensitivity produces realistic asymmetric left/right counts instead of exact 50/50 symmetry.
  */
 export function simulateAdiabaticCapture(
   rampRate: number,
   initialEnergy: number,
-  count = 14
-): { members: AdiabaticEnsembleMember[]; leftCount: number; rightCount: number } {
+  count = 16,
+  phaseOffset = 0.27
+): {
+  members: AdiabaticEnsembleMember[];
+  leftCount: number;
+  rightCount: number;
+  pendingCount: number;
+  finalA: number;
+  duration: number;
+} {
   const safeRate = Math.max(0.005, Math.min(0.4, rampRate));
+  const a0 = 1.0;
+  const aEnd = -1.3;
+  // Always complete the sweep past the pitchfork bifurcation into the deep double well
+  const sweepSpeed = safeRate * 1.4;
+  const totalTime = (a0 - aEnd) / sweepSpeed;
+  // Cap total integration steps cleanly while adjusting dt slightly for very slow ramps
+  const targetSteps = Math.min(6000, Math.max(600, Math.round(totalTime / 0.04)));
+  const dt = totalTime / targetSteps;
+  const recordStride = Math.max(1, Math.floor(targetSteps / 140));
+
   const members: AdiabaticEnsembleMember[] = [];
-  const totalTime = Math.min(28, 12 / Math.sqrt(safeRate));
-  const dt = 0.04;
-  const steps = Math.floor(totalTime / dt);
   let leftCount = 0;
   let rightCount = 0;
+  let pendingCount = 0;
 
   for (let idx = 0; idx < count; idx++) {
-    const phase = (2 * Math.PI * idx) / count;
+    // Non-uniform offset breaks exact (q, p) <-> (-q, -p) inversion symmetry
+    const phase = phaseOffset + (2 * Math.PI * idx) / count + 0.08 * Math.sin(idx * 1.7);
     const radius = Math.sqrt(Math.max(0.2, 2 * initialEnergy));
     let q = radius * Math.cos(phase);
     let p = radius * Math.sin(phase);
     const history: PhasePoint[] = [{ q, p, t: 0 }];
 
-    for (let s = 0; s < steps; s++) {
+    for (let s = 0; s < targetSteps; s++) {
       const t = s * dt;
-      // Parameter a(t) sweeps from +1 (single well) to -1.3 (double well)
-      const a = 1 - safeRate * t * 1.4;
-      const force = (qq: number) => -(qq * qq * qq + a * qq);
-      const pHalf = p + 0.5 * dt * force(q);
+      const a = a0 - sweepSpeed * t;
+      const pHalf = p + 0.5 * dt * -(q * q * q + a * q);
       q = q + dt * pHalf;
-      const aNext = 1 - safeRate * (t + dt) * 1.4;
+      const aNext = a0 - sweepSpeed * (t + dt);
       p = pHalf + 0.5 * dt * -(q * q * q + aNext * q);
 
-      if (s % 4 === 0 && Number.isFinite(q) && Number.isFinite(p)) {
-        history.push({ q, p, t });
+      if ((s % recordStride === 0 || s === targetSteps - 1) && Number.isFinite(q) && Number.isFinite(p)) {
+        history.push({ q, p, t: t + dt });
       }
     }
 
-    const outcome: 'left' | 'right' = q < 0 ? 'left' : 'right';
-    if (outcome === 'left') leftCount++;
-    else rightCount++;
+    const finalA = a0 - sweepSpeed * totalTime;
+    const isWellFormed = finalA < -0.05;
+    // Check if the particle settled inside the left or right well (below the saddle energy 0)
+    const finalEnergy = 0.5 * p * p + 0.25 * q * q * q * q + 0.5 * finalA * q * q;
+    let outcome: 'left' | 'right' | 'pending';
+    if (!isWellFormed || finalEnergy >= 0) {
+      outcome = 'pending';
+      pendingCount++;
+    } else if (q < 0) {
+      outcome = 'left';
+      leftCount++;
+    } else {
+      outcome = 'right';
+      rightCount++;
+    }
 
     members.push({
       id: idx,
@@ -337,7 +423,14 @@ export function simulateAdiabaticCapture(
     });
   }
 
-  return { members, leftCount, rightCount };
+  return {
+    members,
+    leftCount,
+    rightCount,
+    pendingCount,
+    finalA: a0 - sweepSpeed * totalTime,
+    duration: totalTime,
+  };
 }
 
 /**

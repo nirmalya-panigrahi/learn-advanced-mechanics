@@ -36,7 +36,7 @@ export function FixedPointsPage({
   onSeedClick,
 }: FixedPointsPageProps) {
   const fixedPoints = useMemo(() => getFixedPoints(state), [state]);
-  const primaryPoints = useMemo(() => fixedPoints.slice(0, 4), [fixedPoints]);
+  const primaryPoints = fixedPoints;
   const nearestFp = useMemo(() => {
     if (fixedPoints.length === 0) return null;
     return fixedPoints.reduce((best, fp) =>

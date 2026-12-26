@@ -183,12 +183,18 @@ export function AdiabaticPage({
           <div className="space-y-2 rounded-lg border border-[#DCE2DC] bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-medium text-[#141918]">
-                Separatrix Crossing Ensemble (single well → double well sweep)
+                Separatrix Crossing Ensemble (a: +1.0 → {ensemble.finalA.toFixed(2)}, T = {ensemble.duration.toFixed(1)}s)
               </span>
               <span className="font-mono tabular-nums text-[#52605C]">
                 <span className="text-[#1D4ED8]">Left: {ensemble.leftCount}</span>
                 {' · '}
                 <span className="text-[#0F766E]">Right: {ensemble.rightCount}</span>
+                {ensemble.pendingCount > 0 && (
+                  <>
+                    {' · '}
+                    <span className="text-[#B45309]">Above Eₛ: {ensemble.pendingCount}</span>
+                  </>
+                )}
               </span>
             </div>
             <div ref={wrapperRef} className="h-[270px] w-full overflow-hidden rounded border border-[#E6EAE6]">

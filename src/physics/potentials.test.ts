@@ -5,8 +5,10 @@ import {
   evalGamma,
   evalHamiltonian,
   evalKinetic,
+  evalPotential,
   evalVelocity,
   getFixedPoints,
+  getLocalWellMinimum,
   getSeparatrixEnergy,
   getSlipIndicatorLabel,
   momentumFromEnergy,
@@ -46,6 +48,44 @@ describe('potentials & Hamiltonian (Blue Pill happy paths)', () => {
     expect(evalGamma(2.0, state)).toBeCloseTo(Math.SQRT2, 6);
     expect(evalKinetic(0, state)).toBeCloseTo(0, 6);
   });
+
+  it('selects the lower adjacent saddle for negative-tilt washboard', () => {
+    const state = { ...DEFAULT_PHASE_STATE, potential: 'washboard' as const, barrier: 1.0, tilt: -0.35 };
+    const eSep = getSeparatrixEnergy(state);
+    const q0 = Math.asin(-0.35);
+    const eLeft = evalPotential(-Math.PI - q0, state);
+    const eRight = evalPotential(Math.PI - q0, state);
+    expect(eSep).not.toBeNull();
+    expect(eSep!).toBeCloseTo(Math.min(eLeft, eRight), 6);
+    expect(eSep!).toBeCloseTo(0.96, 1);
+    expect(eSep!).toBeLessThan(eRight);
+  });
+
+  it('places local well minimum strictly below separatrix energy across all 4 presets', () => {
+    const presets: Array<{ potential: 'pendulum' | 'duffing' | 'washboard' | 'centrifugal'; tilt?: number }> = [
+      { potential: 'pendulum' },
+      { potential: 'duffing' },
+      { potential: 'washboard', tilt: -0.35 },
+      { potential: 'washboard', tilt: 0.35 },
+      { potential: 'centrifugal' },
+    ];
+    for (const preset of presets) {
+      const state = {
+        ...DEFAULT_PHASE_STATE,
+        potential: preset.potential,
+        barrier: 1.0,
+        tilt: preset.tilt ?? 0,
+      };
+      const qMin = getLocalWellMinimum(state);
+      const eSep = getSeparatrixEnergy(state);
+      expect(qMin).not.toBeNull();
+      expect(eSep).not.toBeNull();
+      if (qMin !== null && eSep !== null) {
+        const eMin = evalPotential(qMin, state);
+        expect(eMin).toBeLessThan(eSep);
+      }
+    }
+  });
 });
 
 describe('potentials & edge cases (Red Pill adversarial scenarios)', () => {
@@ -58,6 +98,11 @@ describe('potentials & edge cases (Red Pill adversarial scenarios)', () => {
     const state = { ...DEFAULT_PHASE_STATE, potential: 'washboard' as const, barrier: 1.0, tilt: 1.4 };
     expect(getFixedPoints(state)).toHaveLength(0);
     expect(getSeparatrixEnergy(state)).toBeNull();
+  });
+
+  it('reports no ghost cusp equilibria just past saddle-node at tilt = 1.02', () => {
+    const state = { ...DEFAULT_PHASE_STATE, potential: 'washboard' as const, barrier: 1.0, tilt: 1.02 };
+    expect(getFixedPoints(state)).toHaveLength(0);
   });
 
   it('detects cusp bifurcation right at |tilt| = barrier', () => {

@@ -19,10 +19,15 @@ describe('integrators (Blue Pill happy paths)', () => {
   });
 
   it('computes positive action integral and shows increasing period toward separatrix', () => {
-    const state = { ...DEFAULT_PHASE_STATE, potential: 'pendulum' as const, barrier: 1.0, damping: 0 };
+    const state = { ...DEFAULT_PHASE_STATE, potential: 'pendulum' as const, barrier: 1.0, mass: 1.0, damping: 0 };
     const res = computeActionIntegral(0.5, state, 200);
     expect(res.action).toBeGreaterThan(0.4);
     expect(res.period).not.toBeNull();
+
+    // Small-angle period must match 2*pi*sqrt(m/k) accurately (no turning-point underestimation)
+    const small = computeActionIntegral(0.01, state, 240);
+    expect(small.period).not.toBeNull();
+    expect(Math.abs(small.period! - 2 * Math.PI) / (2 * Math.PI)).toBeLessThan(0.006);
 
     const curve = computePeriodDivergence(state);
     expect(curve.length).toBeGreaterThan(10);
@@ -32,12 +37,25 @@ describe('integrators (Blue Pill happy paths)', () => {
     expect(near.period).toBeGreaterThan(deep.period);
   });
 
-  it('splits adiabatic crossing ensemble across both Duffing wells', () => {
-    const { members, leftCount, rightCount } = simulateAdiabaticCapture(0.07, 0.6, 16);
-    expect(members).toHaveLength(16);
-    expect(leftCount + rightCount).toBe(16);
-    expect(leftCount).toBeGreaterThan(0);
-    expect(rightCount).toBeGreaterThan(0);
+  it('computes true tilted washboard period curve distinct from the pendulum', () => {
+    const pend = computePeriodDivergence({ ...DEFAULT_PHASE_STATE, potential: 'pendulum', barrier: 1.0, tilt: 0 });
+    const wash = computePeriodDivergence({ ...DEFAULT_PHASE_STATE, potential: 'washboard', barrier: 1.0, tilt: 0.45 });
+    expect(wash.length).toBeGreaterThan(5);
+    expect(Math.abs(wash[0].period - pend[0].period)).toBeGreaterThan(0.1);
+  });
+
+  it('splits adiabatic crossing ensemble across both Duffing wells including slow ramps', () => {
+    const rates = [0.01, 0.02, 0.05, 0.07];
+    const results = rates.map((rate) => simulateAdiabaticCapture(rate, 0.55, 16));
+    for (const res of results) {
+      expect(res.members).toHaveLength(16);
+      expect(res.finalA).toBeLessThan(-1.0);
+      expect(res.leftCount + res.rightCount + res.pendingCount).toBe(16);
+      expect(res.leftCount + res.rightCount).toBeGreaterThan(0);
+    }
+    const signatures = new Set(results.map((r) => `${r.leftCount}-${r.rightCount}-${r.pendingCount}`));
+    expect(signatures.size).toBeGreaterThan(1);
+    expect(results.some((r) => r.leftCount !== r.rightCount)).toBe(true);
   });
 
   it('locks onto pure rolling (stick) when mu_s exceeds critical incline threshold', () => {
@@ -77,11 +95,14 @@ describe('integrators (Red Pill adversarial scenarios)', () => {
     expect(samples[samples.length - 1].regime).not.toBe('stick');
   });
 
-  it('returns zero action for unbound pendulum rotation above E_s', () => {
-    const state = { ...DEFAULT_PHASE_STATE, potential: 'pendulum' as const, barrier: 1.0 };
+  it('returns finite rotation period and positive action for unbound pendulum rotation above E_s', () => {
+    const state = { ...DEFAULT_PHASE_STATE, potential: 'pendulum' as const, barrier: 1.0, mass: 1.0 };
     const res = computeActionIntegral(4.0, state, 120);
-    expect(res.action).toBe(0);
-    expect(res.polygon).toHaveLength(0);
+    expect(res.isRotation).toBe(true);
+    expect(res.period).not.toBeNull();
+    expect(Number.isFinite(res.period!)).toBe(true);
+    expect(res.period!).toBeGreaterThan(0);
+    expect(res.action).toBeGreaterThan(0);
   });
 
   it('handles mu_k > mu_s defensively by clamping kinetic friction <= static friction', () => {

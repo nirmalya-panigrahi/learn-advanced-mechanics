@@ -2,13 +2,13 @@ export type FluidPreset = 'stagnation' | 'taylor-green' | 'shear';
 
 export interface FluidParams {
   preset: FluidPreset;
-  /** Symmetric rate-of-strain parameter S */
+  /** Symmetric rate-of-strain parameter S (or shear perturbation amplitude) */
   strain: number;
   /** Antisymmetric rotation / vorticity parameter Omega */
   vorticity: number;
   /** Kinematic viscosity nu */
   viscosity: number;
-  /** Characteristic velocity / perturbation scale U */
+  /** Characteristic velocity scale U */
   velocityScale: number;
   /** Steady body forcing power input */
   forcing: number;
@@ -31,6 +31,13 @@ export interface EnergyPoint {
   kinetic: number;
   enstrophy: number;
   dissipationRate: number;
+}
+
+export interface EnergyCurveResult {
+  points: EnergyPoint[];
+  mode: 'exact-taylor-green' | 'local-parcel' | 'unbounded';
+  label: string;
+  formulaLabel: string;
 }
 
 export const DEFAULT_FLUID_PARAMS: FluidParams = {
@@ -58,13 +65,13 @@ export const FLUID_PRESET_META: Record<
   },
   shear: {
     label: 'Shear Layer',
-    formulaTex: 'u = U\\tanh(y) + \\varepsilon\\sin x,\\quad v = \\varepsilon\\cos x\\,\\mathrm{sech}^2(y)',
+    formulaTex: '\\psi = U\\ln(\\cosh y) + \\varepsilon\\,\\mathrm{sech}(y)\\cos x',
     bounds: { xMin: -Math.PI, xMax: Math.PI, yMin: -2.4, yMax: 2.4 },
   },
 };
 
 /**
- * Evaluate the divergence-free 2D velocity field u(x, y) and scalar vorticity omega = dv/dx - du/dy.
+ * Evaluate the strictly divergence-free 2D velocity field u(x, y) and exact scalar vorticity omega = dv/dx - du/dy.
  */
 export function evalFluidField(x: number, y: number, params: FluidParams): FluidVector {
   const S = Number.isFinite(params.strain) ? params.strain : 0;
@@ -72,7 +79,7 @@ export function evalFluidField(x: number, y: number, params: FluidParams): Fluid
   const U = Number.isFinite(params.velocityScale) ? params.velocityScale : 1;
 
   if (params.preset === 'stagnation') {
-    // Traceless Jacobian A = [[S, -W], [W, -S]] => det(A) = W^2 - S^2
+    // Traceless Jacobian A = [[S, -W], [W, -S]] => div(u) = 0, det(A) = W^2 - S^2
     return {
       u: S * x - W * y,
       v: W * x - S * y,
@@ -81,48 +88,78 @@ export function evalFluidField(x: number, y: number, params: FluidParams): Fluid
   }
 
   if (params.preset === 'taylor-green') {
+    // Streamfunction psi = -U cos(x) cos(y) => div(u) = 0 identically
     const u = U * Math.sin(x) * Math.cos(y);
     const v = -U * Math.cos(x) * Math.sin(y);
     const omega = 2 * U * Math.sin(x) * Math.sin(y);
     return { u, v, omega };
   }
 
-  // Kelvin-Helmholtz style shear layer with solenoidal cat's-eye perturbation
+  // Exact incompressible Kelvin-Helmholtz cat's-eye shear layer from streamfunction:
+  // psi(x, y) = U ln(cosh y) + eps * sech(y) * cos(x)
+  // u = d(psi)/dy = U tanh(y) - eps * sech(y) * tanh(y) * cos(x)
+  // v = -d(psi)/dx = eps * sech(y) * sin(x)
+  // div(u) = eps*sech(y)*tanh(y)*sin(x) - eps*sech(y)*tanh(y)*sin(x) === 0 identically!
+  // omega = dv/dx - du/dy = -U sech^2(y) + 2*eps*sech^3(y)*cos(x)
+  const coshY = Math.cosh(Math.max(-18, Math.min(18, y)));
+  const sechY = 1 / coshY;
+  const sech2 = sechY * sechY;
   const tanhY = Math.tanh(y);
-  const sech2 = 1 - tanhY * tanhY;
-  const eps = 0.35 * S;
-  const u = U * tanhY + eps * (1 - 2 * tanhY * tanhY) * Math.sin(x);
-  const v = -eps * sech2 * Math.cos(x) + 0.15 * W * Math.sin(x) * sech2;
-  // Approximate scalar vorticity (exact for base shear + perturbation leading term)
-  const omega = -U * sech2 + eps * sech2 * Math.sin(x);
+  const eps = 0.45 * S;
+  const u = U * tanhY - eps * sechY * tanhY * Math.cos(x);
+  const v = eps * sechY * Math.sin(x);
+  const omega = -U * sech2 + 2 * eps * sech2 * sechY * Math.cos(x);
   return { u, v, omega };
 }
 
 /**
- * Okubo-Weiss determinant Q = Omega^2 - S^2 for the linear stagnation gradient tensor.
- * Q > 0: elliptic vortex center; Q < 0: hyperbolic strain saddle; Q == 0: degenerate pure shear.
+ * Exact local Okubo-Weiss determinant Q(x, y) = det(grad u) = u_x v_y - u_y v_x
+ * computed from the active preset's velocity field at point (x, y).
+ * Q > 0: elliptic vortex region; Q < 0: hyperbolic strain region; Q == 0: parabolic shear.
  */
-export function computeOkuboWeiss(params: FluidParams): {
+export function computeOkuboWeissAtPoint(
+  params: FluidParams,
+  x = 0,
+  y = 0
+): {
   Q: number;
   regime: 'vortex' | 'saddle' | 'shear';
   label: string;
   reynolds: number;
+  divergence: number;
 } {
-  const S = Number.isFinite(params.strain) ? params.strain : 0;
-  const W = Number.isFinite(params.vorticity) ? params.vorticity : 0;
   const nu = Math.max(0.005, Number.isFinite(params.viscosity) ? params.viscosity : 0.1);
   const U = Math.max(0.1, Number.isFinite(params.velocityScale) ? Math.abs(params.velocityScale) : 1);
-
-  const Q = W * W - S * S;
   const reynolds = U / nu;
 
+  const h = 1e-4;
+  const fxP = evalFluidField(x + h, y, params);
+  const fxM = evalFluidField(x - h, y, params);
+  const fyP = evalFluidField(x, y + h, params);
+  const fyM = evalFluidField(x, y - h, params);
+
+  const ux = (fxP.u - fxM.u) / (2 * h);
+  const vx = (fxP.v - fxM.v) / (2 * h);
+  const uy = (fyP.u - fyM.u) / (2 * h);
+  const vy = (fyP.v - fyM.v) / (2 * h);
+
+  const Q = ux * vy - uy * vx;
+  const divergence = ux + vy;
+
   if (Math.abs(Q) < 0.035) {
-    return { Q, regime: 'shear', label: 'Pure Shear (Parabolic)', reynolds };
+    return { Q, regime: 'shear', label: 'Pure Shear (Parabolic)', reynolds, divergence };
   }
   if (Q > 0) {
-    return { Q, regime: 'vortex', label: 'Vortex Center (Elliptic)', reynolds };
+    return { Q, regime: 'vortex', label: 'Vortex Region (Elliptic)', reynolds, divergence };
   }
-  return { Q, regime: 'saddle', label: 'Strain Saddle (Hyperbolic)', reynolds };
+  return { Q, regime: 'saddle', label: 'Strain Region (Hyperbolic)', reynolds, divergence };
+}
+
+/**
+ * Convenience wrapper for the stagnation-point Okubo-Weiss Q = Omega^2 - S^2.
+ */
+export function computeOkuboWeiss(params: FluidParams) {
+  return computeOkuboWeissAtPoint(params, 0, 0);
 }
 
 /**
@@ -164,15 +201,16 @@ export function integrateFluidTracer(
 }
 
 /**
- * Exact viscous decay profile for a single Fourier mode (Taylor-Green vortex):
- * dK/dt = -2 * nu * k^2 * K + forcing, with enstrophy E = k^2 * K (k^2 = 2).
+ * Exact viscous energy curve ONLY for Taylor-Green (exact single-mode solution k^2 = 2:
+ * dK/dt = -4*nu*K + P_in). For Stagnation (unbounded global energy on R^2) and Shear Layer
+ * (nonlinear continuous spectrum), returns an honest non-fabricated result.
  */
 export function simulateViscousEnergy(params: FluidParams, duration = 8.0, samples = 60): EnergyPoint[] {
   const nu = Math.max(0.0, Number.isFinite(params.viscosity) ? params.viscosity : 0.1);
-  const k2 = params.preset === 'taylor-green' ? 2.0 : 1.0 + params.strain * params.strain;
   const P = Math.max(0, Number.isFinite(params.forcing) ? params.forcing : 0);
-  const K0 = 0.5 * Math.max(0.1, params.velocityScale * params.velocityScale);
-  const rate = 2 * nu * k2;
+  const K0 = 0.25 * Math.max(0.04, params.velocityScale * params.velocityScale); // Domain-averaged <(u^2+v^2)/2> = U^2/4 for Taylor-Green
+  const k2 = 2.0; // Exact Taylor-Green wavenumber squared (kx=1, ky=1)
+  const rate = 2 * nu * k2; // 4 * nu
   const dt = duration / samples;
   const out: EnergyPoint[] = [];
 
@@ -182,7 +220,6 @@ export function simulateViscousEnergy(params: FluidParams, duration = 8.0, sampl
     const enstrophy = 2 * k2 * K;
     const dissipationRate = nu * enstrophy;
     out.push({ t, kinetic: K, enstrophy, dissipationRate });
-    // Analytical sub-step update for unconditional stability at high viscosity
     if (rate > 1e-6) {
       const kEq = P / rate;
       K = kEq + (K - kEq) * Math.exp(-rate * dt);
@@ -194,13 +231,28 @@ export function simulateViscousEnergy(params: FluidParams, duration = 8.0, sampl
 }
 
 /**
- * Eigendirections of the stagnation-point velocity-gradient matrix A = [[S, -W], [W, -S]] when Q < 0.
+ * Exact eigendirections of the stagnation-point velocity-gradient matrix A = [[S, -W], [W, -S]] when Q < 0.
+ * Handles the pure-strain case W = 0 cleanly so both orthogonal axes (1,0) and (0,1) remain visible.
  */
 export function getStagnationEigenvectors(params: FluidParams): Array<{ vec: [number, number]; unstable: boolean }> {
   const S = params.strain;
   const W = params.vorticity;
   const Q = W * W - S * S;
   if (Q >= -1e-4) return [];
+
+  if (Math.abs(W) < 1e-8) {
+    // Diagonal matrix [[S, 0], [0, -S]]: exact orthogonal axes
+    return S >= 0
+      ? [
+          { vec: [1, 0], unstable: true },
+          { vec: [0, 1], unstable: false },
+        ]
+      : [
+          { vec: [0, 1], unstable: true },
+          { vec: [1, 0], unstable: false },
+        ];
+  }
+
   const lam = Math.sqrt(-Q);
   const vUnstable: [number, number] = [S + lam, W];
   const vStable: [number, number] = [S - lam, W];

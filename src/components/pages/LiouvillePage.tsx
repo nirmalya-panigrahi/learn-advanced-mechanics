@@ -243,7 +243,9 @@ export function LiouvillePage({
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#52605C]">Theory e^(−γt/m)</p>
+              <p className="text-xs text-[#52605C]">
+                {state.relativistic ? 'Theory ∫ −γ_d/(mγ³) dt' : 'Theory e^(−γt/m)'}
+              </p>
               <p className="mt-0.5 font-mono text-sm font-medium tabular-nums text-[#52605C]">
                 {(theoRatio * 100).toFixed(1)}%
               </p>
@@ -287,12 +289,12 @@ export function LiouvillePage({
               onChange={(barrier) => onUpdate({ barrier })}
             />
             <p className="text-xs leading-relaxed text-[#52605C]">
-              Divergence rate:{' '}
+              Divergence at seed:{' '}
               <span className="font-mono tabular-nums text-[#141918]">
-                ∇·F = {divF.toFixed(3)} s⁻¹
+                ∇·F = {state.relativistic ? `−γ_d/(mγ³)` : `${divF.toFixed(3)} s⁻¹`}
               </span>
-              . Click the canvas to move the starting patch near a saddle point to see rapid
-              filament stretching with constant area.
+              {' · '}Boundary vertices: <span className="font-mono tabular-nums">{evolvedBlob.vertexCount}</span>
+              . Adaptive refinement tracks stretched filaments accurately.
             </p>
           </div>
 

@@ -207,7 +207,7 @@ export const OLYMPIAD_PROBLEMS: Record<Exclude<PageId, 'hero'>, OlympiadProblem[
     },
     {
       id: 'sep-2',
-      title: 'Relativistic Harmonic Oscillator Phase Contour & Escape',
+      title: 'Relativistic Pöschl–Teller Well: Phase Contour & Escape',
       level: 'Olympiad · Relativity',
       statementParts: [
         { text: 'A particle of rest mass ' },
@@ -641,9 +641,14 @@ export const OLYMPIAD_PROBLEMS: Record<Exclude<PageId, 'hero'>, OlympiadProblem[
           tex: '\\det(\\mathbf{A} - \\lambda\\mathbf{I}) = \\lambda^2 + (\\Omega^2 - S^2) = 0 \\implies \\lambda = \\pm\\sqrt{-Q}',
         },
         {
-          heading: 'Find slopes of the two invariant axes',
+          heading: 'Find slopes and exact angle between the two invariant axes',
           tex: 'm_+ = \\frac{S - \\sqrt{S^2 - \\Omega^2}}{\\Omega}, \\qquad m_- = \\frac{S + \\sqrt{S^2 - \\Omega^2}}{\\Omega}',
-          text: 'Notice m₊m₋ = 1, so the two axes are symmetric reflections across the diagonal y = x.',
+          text: 'Using direction vectors v₁ = (S + λ, Ω) and v₂ = (S − λ, Ω) with λ = √(S² − Ω²), their dot product gives:',
+        },
+        {
+          heading: 'Angle via dot product',
+          tex: '\\cos\\theta = \\frac{\\mathbf{v}_1\\cdot\\mathbf{v}_2}{|\\mathbf{v}_1|\\,|\\mathbf{v}_2|} = \\frac{2\\Omega^2}{2S\\Omega} = \\frac{\\Omega}{S} \\;\\Longrightarrow\\; \\theta = \\arccos\\!\\left(\\frac{\\Omega}{S}\\right)',
+          text: 'At pure strain (Ω = 0), θ = 90° (orthogonal axes). As Ω → S⁻, θ → 0° and both axes collapse onto y = x.',
         },
         {
           heading: 'Pure shear limit S → Ω⁺',
